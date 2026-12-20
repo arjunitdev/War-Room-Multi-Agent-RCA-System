@@ -4,4 +4,5 @@ __pycache__/
 *.db
 state/
 web/node_modules/
+docs/
 .git/

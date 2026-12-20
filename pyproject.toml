@@ -1,0 +1,17 @@
+[project]
+name = "sentinel"
+version = "4.0.0"
+description = "Multi-agent root cause analysis for cascading failures"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.168",
+    "uvicorn[standard]>=0.58",
+    "google-genai>=3.12",
+    "pydantic>=2.14",
+    "python-dotenv>=1.2",
+]
+
+# Vercel loads this FastAPI app as one Python function.
+[tool.vercel]
+entrypoint = "sentinel.app:app"
