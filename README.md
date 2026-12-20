@@ -16,10 +16,7 @@
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.svg">
-    <img alt="System design. The browser talks to one FastAPI server that holds the API, the chaos simulator and the alert inbox. Alerts are saved to SQLite. Troubleshoot runs the DBA, Network Engineer and Code Auditor agents at the same time; their reports go to the Judge, all four call Google Gemini, and the verdict goes back to the browser. A real monitoring tool can send alerts to the inbox too." src="docs/images/architecture-light.svg" width="900"/>
-  </picture>
+  <img alt="Sentinel system design: the incident responder uses the React and Vite front end, which calls the Python and FastAPI backend over REST. The backend sends the logs to the DBA, Network Engineer and Code Auditor agents, their findings go to the Judge agent, and the Judge produces the root cause analysis: root cause, evidence, timeline and recommended fix, shown in the War Room." src="https://github.com/user-attachments/assets/617b80ba-10e3-448e-b66d-ae62cac841d9" width="620"/>
 </p>
 
 <h3 align="center">Demo video</h3>
@@ -64,6 +61,13 @@ Here's one outage, the "Zombie Transaction" scenario:
 ## How it works
 
 The whole system is one FastAPI app with a React front end and a SQLite file.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.svg">
+    <img alt="System design. The browser talks to one FastAPI server that holds the API, the chaos simulator and the alert inbox. Alerts are saved to SQLite. Troubleshoot runs the DBA, Network Engineer and Code Auditor agents at the same time; their reports go to the Judge, all four call Google Gemini, and the verdict goes back to the browser. A real monitoring tool can send alerts to the inbox too." src="docs/images/architecture-light.svg" width="900"/>
+  </picture>
+</p>
 
 - **Web app**, [`web/`](web): React 19 and Vite. Three tabs. **Chaos Simulator** sets off a fake outage, **War Room** shows alerts as they land and runs the AI, **About** explains the idea.
 - **Server**, [`sentinel/app.py`](sentinel/app.py): every `/api` route and the chaos simulator. It also serves the built web app, so the UI and the API share one URL.
