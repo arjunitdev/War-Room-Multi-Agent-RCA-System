@@ -1,9 +1,12 @@
-"""Main FastAPI application serving React frontend and War Room APIs.
+"""Sentinel's main server (port 8000).
 
-This replaces the Streamlit app with a proper web application architecture:
-- Serves the React frontend from the Frontend/dist directory
-- Provides REST APIs for chaos simulation and war room functionality
-- Maintains compatibility with existing webhook server
+- Serves the built React app from web/build.
+- /api/scenarios*: lists and fires chaos scenarios. Each alert is POSTed to the
+  webhook receiver (sentinel/webhook.py, port 8001), just like a real monitor would.
+- /api/incidents*: reads and clears what the receiver stored.
+- /api/troubleshoot: runs the three specialist agents in parallel, then the Judge.
+
+Run it with `python -m sentinel.app` from the repo root.
 """
 
 import json
@@ -24,12 +27,12 @@ from pydantic import BaseModel
 import requests
 from dotenv import load_dotenv
 
-from src.scenarios_lib import SCENARIOS, get_scenario, list_all_scenarios
-from src.utils import get_google_ai_client
-from src.agents import SpecialistAgent, DBA_ROLE, NETWORK_ROLE, CODE_AUDITOR_ROLE
-from src.judge import JudgeAgent
-from src.schemas import AgentAnalysis, JudgeVerdict
-from src.db import init_db, get_active_incidents, clear_all_incidents
+from sentinel.incidents.scenarios import SCENARIOS, get_scenario, list_all_scenarios
+from sentinel.agents.gemini import get_google_ai_client
+from sentinel.agents.specialists import SpecialistAgent, DBA_ROLE, NETWORK_ROLE, CODE_AUDITOR_ROLE
+from sentinel.agents.judge import JudgeAgent
+from sentinel.agents.schemas import AgentAnalysis, JudgeVerdict
+from sentinel.incidents.store import init_db, get_active_incidents, clear_all_incidents
 
 # Load environment variables
 try:
@@ -46,7 +49,7 @@ logger = logging.getLogger(__name__)
 
 # Constants
 WEBHOOK_URL = "http://localhost:8001/webhook/trigger"
-FRONTEND_DIST_PATH = Path("Frontend/build")
+FRONTEND_DIST_PATH = Path("web/build")
 
 
 @asynccontextmanager
@@ -58,7 +61,7 @@ async def lifespan(app: FastAPI):
     # Check if frontend is built
     if not FRONTEND_DIST_PATH.exists():
         logger.warning(f"Frontend build not found at {FRONTEND_DIST_PATH}")
-        logger.warning("Run 'cd Frontend && npm run build' to build the frontend")
+        logger.warning("Run 'cd web && npm run build' to build the frontend")
     else:
         logger.info(f"Frontend build found at {FRONTEND_DIST_PATH}")
     
@@ -506,9 +509,9 @@ if FRONTEND_DIST_PATH.exists():
 
 if __name__ == "__main__":
     import uvicorn
-    from src.db import ensure_db_dir
+    from sentinel.incidents.store import ensure_db_dir
     
     ensure_db_dir()
     logger.info("Starting War Room application on http://localhost:8000")
-    logger.info("Make sure to build the frontend first: cd Frontend && npm run build")
+    logger.info("Make sure to build the frontend first: cd web && npm run build")
     uvicorn.run(app, host="0.0.0.0", port=8000, log_level="info")

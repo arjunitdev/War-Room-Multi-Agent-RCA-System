@@ -1,7 +1,10 @@
-"""FastAPI backend server - Webhook receiver for incident triggers.
+"""Alert receiver (port 8001).
 
-Mimics the Firetiger ingestion engine. Receives POST requests with incident payloads
-and stores them in SQLite database for the War Room dashboard to analyze.
+Plays the part of a monitoring tool's webhook: it takes alert payloads on
+POST /webhook/trigger, tags each one Database, Network or Code from its
+`source` field, and saves it to the incident store for the War Room to read.
+
+Run it with `python -m sentinel.webhook` from the repo root.
 """
 
 import json
@@ -12,7 +15,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from contextlib import asynccontextmanager
 
-from src.db import init_db, save_incident, clear_all_incidents, clear_category_incidents, get_active_incidents
+from sentinel.incidents.store import init_db, save_incident, clear_all_incidents, clear_category_incidents, get_active_incidents
 
 # Configure logging
 logging.basicConfig(
@@ -179,7 +182,7 @@ async def get_current_incidents():
 
 if __name__ == "__main__":
     import uvicorn
-    from src.db import ensure_db_dir
+    from sentinel.incidents.store import ensure_db_dir
     ensure_db_dir()  # Ensure database directory exists
     logger.info("Starting War Room Webhook Receiver on http://localhost:8001")
     logger.info("Server code version: Enhanced with verification logging")

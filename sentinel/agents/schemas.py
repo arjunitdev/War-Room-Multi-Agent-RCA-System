@@ -1,4 +1,4 @@
-"""Pydantic models for structured agent outputs."""
+"""The two answer shapes the agents must return: AgentAnalysis and JudgeVerdict."""
 
 from typing import Literal, List, Dict
 from pydantic import BaseModel, Field

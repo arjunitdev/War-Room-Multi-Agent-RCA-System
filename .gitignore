@@ -28,8 +28,8 @@ state/*.db
 Thumbs.db
 
 # Build outputs
-Frontend/dist/
-Frontend/build/
-Frontend/node_modules/
+web/dist/
+web/build/
+web/node_modules/
 
 .vercel

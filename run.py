@@ -48,7 +48,7 @@ def run_command(command, cwd=None, name="Process"):
 
 def check_node_modules():
     """Check if node_modules exists and install if needed."""
-    frontend_path = Path("Frontend")
+    frontend_path = Path("web")
     node_modules_path = frontend_path / "node_modules"
     
     if not node_modules_path.exists():
@@ -61,7 +61,7 @@ def check_node_modules():
 
 def build_frontend():
     """Build the React frontend."""
-    frontend_path = Path("Frontend")
+    frontend_path = Path("web")
     build_path = frontend_path / "build"
     
     print("Building React frontend...")
@@ -81,26 +81,26 @@ def build_frontend():
 
 def check_frontend_build():
     """Check if frontend is built."""
-    build_path = Path("Frontend/build")
+    build_path = Path("web/build")
     return build_path.exists() and (build_path / "index.html").exists()
 
 def run_webhook_server():
     """Run the webhook server."""
     run_command(
-        [sys.executable, "server.py"],
+        [sys.executable, "-m", "sentinel.webhook"],
         name="Webhook Server"
     )
 
 def run_main_server():
     """Run the main application server."""
     run_command(
-        [sys.executable, "main.py"],
+        [sys.executable, "-m", "sentinel.app"],
         name="Main Server"
     )
 
 def run_frontend_dev():
     """Run the frontend development server."""
-    frontend_path = Path("Frontend")
+    frontend_path = Path("web")
     if not check_node_modules():
         return
     

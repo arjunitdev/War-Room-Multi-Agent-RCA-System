@@ -1,4 +1,10 @@
-"""Specialist agent classes for incident analysis with robust error handling."""
+"""The three specialist agents: DBA, Network Engineer and Code Auditor.
+
+Each one is the same SpecialistAgent class with a different role prompt
+(DBA_ROLE, NETWORK_ROLE, CODE_AUDITOR_ROLE at the bottom of this file). An agent
+only ever sees the logs for its own layer, and must answer in the AgentAnalysis
+shape from schemas.py.
+"""
 
 import json
 import logging
@@ -7,8 +13,8 @@ from typing import Dict, Any
 import google.generativeai as genai
 
 from .schemas import AgentAnalysis
-from .schema_utils import clean_schema_for_google_ai
-from .utils import get_available_model
+from .gemini_schema import clean_schema_for_google_ai
+from .gemini import get_available_model
 
 # Configure logging
 logger = logging.getLogger(__name__)

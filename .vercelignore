@@ -3,5 +3,5 @@ __pycache__/
 *.pyc
 *.db
 state/
-Frontend/node_modules/
+web/node_modules/
 .git/

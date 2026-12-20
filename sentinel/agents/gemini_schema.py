@@ -1,4 +1,8 @@
-"""Utility functions for cleaning JSON schemas for Google AI SDK."""
+"""Turns a Pydantic JSON schema into one Gemini's response_schema accepts.
+
+Gemini rejects keywords like minLength or maximum, so they are stripped here.
+Pydantic still checks them when the reply is parsed.
+"""
 
 from typing import Any, Dict
 

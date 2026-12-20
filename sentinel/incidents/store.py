@@ -1,6 +1,7 @@
-"""SQLite database for War Room incidents.
+"""Incident store: every alert Sentinel receives is saved here.
 
-Replaces JSON file storage with SQLite for better concurrency, performance, and query capabilities.
+One SQLite table, `incidents`. "Clearing" an incident flips its status to
+'cleared' instead of deleting the row, so the history stays on disk.
 """
 
 import sqlite3
@@ -13,7 +14,8 @@ from typing import Dict, List, Optional, Any
 logger = logging.getLogger(__name__)
 
 # Database file location
-DB_DIR = Path(__file__).parent.parent / "state"
+# <repo>/state/war_room.db (this file lives in sentinel/incidents/, so go up three levels)
+DB_DIR = Path(__file__).resolve().parents[2] / "state"
 DB_FILE = DB_DIR / "war_room.db"
 
 

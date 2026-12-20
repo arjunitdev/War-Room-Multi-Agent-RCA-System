@@ -1,4 +1,4 @@
-"""Utility functions for Google AI SDK client initialization and configuration."""
+"""Gemini helpers: set up the client with an API key and pick an available model."""
 
 import os
 import logging

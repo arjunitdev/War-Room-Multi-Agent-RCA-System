@@ -1,4 +1,9 @@
-"""Judge agent for synthesizing multiple agent analyses with production-grade reliability."""
+"""The Judge: reads the specialists' reports and names one root cause.
+
+It never sees raw logs, only the specialists' findings. Its prompt holds the
+causal hierarchy (code logic errors first, then database, then network) and the
+T+0s rule: the earliest failure is the trigger, later ones are symptoms.
+"""
 
 import json
 import logging
@@ -7,8 +12,8 @@ from typing import List, Dict, Any
 import google.generativeai as genai
 
 from .schemas import AgentAnalysis, JudgeVerdict
-from .schema_utils import clean_schema_for_google_ai
-from .utils import get_available_model
+from .gemini_schema import clean_schema_for_google_ai
+from .gemini import get_available_model
 
 # Configure logging
 logger = logging.getLogger(__name__)

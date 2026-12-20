@@ -1,7 +1,8 @@
-"""Multi-payload scenario library for Chaos Simulator.
+"""The chaos scenarios the simulator can fire.
 
-Each scenario contains 3 sequential payloads that fire with delays
-to simulate cascading incidents in real-world systems.
+Each scenario is three alerts (one per layer) with delays between them, so the
+real trigger lands first and its symptoms follow a few seconds later.
+To add one, add a new key to SCENARIOS; the UI picks it up automatically.
 """
 
 from typing import Dict, List, Any
