@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="#demo"><b>Watch the demo</b></a>
+  <a href="#demo-video"><b>Watch the demo</b></a>
   &nbsp;·&nbsp;
   <a href="docs/architecture.md">How it works</a>
   &nbsp;·&nbsp;
@@ -22,7 +22,7 @@
   </picture>
 </p>
 
-<h3 align="center" id="demo">Demo video</h3>
+<h3 align="center">Demo video</h3>
 
 <p align="center">
   <a href="https://www.youtube.com/watch?v=4VkltiEfwuQ">
