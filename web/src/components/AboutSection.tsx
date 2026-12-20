@@ -74,11 +74,11 @@ export function AboutSection() {
   ];
 
   const stack = [
-    { label: 'Backend', value: 'Python 3.10+ / FastAPI (Async)' },
-    { label: 'AI Engine', value: 'Google Gemini 1.5 Pro' },
+    { label: 'Backend', value: 'Python 3.12+ / FastAPI (async)' },
+    { label: 'AI Engine', value: 'Gemini 3.8 Flash (google-genai SDK)' },
     { label: 'Data Store', value: 'SQLite (Embedded, Low-Latency)' },
     { label: 'Validation', value: 'Pydantic Strict Schemas' },
-    { label: 'Concurrency', value: 'ThreadPoolExecutor' },
+    { label: 'Concurrency', value: 'asyncio.gather' },
   ];
 
   return (

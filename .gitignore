@@ -33,3 +33,6 @@ web/build/
 web/node_modules/
 
 .vercel
+
+# Local virtual environment (uv sync)
+.venv/

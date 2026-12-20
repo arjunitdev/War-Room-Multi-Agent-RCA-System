@@ -1,6 +1,10 @@
-# How Sentinel works, in detail
+# How Sentinel works
 
-This is the long version of the README's "How it works". It covers every moving part, why it's built that way, and what each file does.
+This page is the long version of the README's system design section. It covers the parts, the path one incident takes, how the Judge decides, the data model, where it runs, why it's built this way, and what doesn't work yet.
+
+Everything here was checked against the code on 2026-12-20. If the code and this page ever disagree, trust the code and fix the page.
+
+The API is in [api.md](api.md), and [files.md](files.md) has one line on every file.
 
 - [The big picture](#the-big-picture)
 - [One full run, step by step](#one-full-run-step-by-step)
@@ -11,8 +15,6 @@ This is the long version of the README's "How it works". It covers every moving 
 - [Where it runs](#where-it-runs)
 - [Design decisions](#design-decisions)
 - [The built-in scenarios](#the-built-in-scenarios)
-- [API](#api)
-- [Every file, explained](#every-file-explained)
 - [Limits](#limits)
 
 ## The big picture
@@ -191,68 +193,6 @@ The delay is how long the simulator waits before each alert, so arrival times ad
 | Zombie Transaction | JSONDecodeError, connection left open (sent first) | 15 sleeping connections (+10 s) | 503, pool empty (+25 s) | Code |
 
 To add your own, add an entry to `SCENARIOS` in [`sentinel/incidents/scenarios.py`](../sentinel/incidents/scenarios.py). Each alert needs `source` (`CODE`, `DATABASE` or `NETWORK`), `alert_name`, `severity`, `delay` in seconds, and `logs`. The UI picks it up on the next page load.
-
-## API
-
-Everything is on one server. Interactive docs are at http://localhost:8000/docs.
-
-| Method | Path | What it does |
-| --- | --- | --- |
-| GET | `/api/health` | Health check |
-| GET | `/api/config` | Whether a Gemini key is set on the server |
-| GET | `/api/scenarios` | Every scenario and its alerts |
-| POST | `/api/scenarios/execute` | Clears active incidents, then fires a scenario. Body: `{"scenario_name": "Zombie Transaction"}` |
-| GET | `/api/incidents/status` | Active incidents grouped by layer |
-| POST | `/api/incidents/clear` | Marks every active incident cleared |
-| POST | `/api/troubleshoot` | Runs the specialists and the Judge. Body: `{"force_all_agents": false}`, plus `api_key` if the server has none |
-| POST | `/webhook/trigger` | Stores one alert. Body: `alert_name`, `severity`, `source`, and `logs` with `db`, `network`, `app_code_diff` |
-| POST | `/webhook/clear` | Clears all active incidents |
-| POST | `/webhook/clear/{category}` | Clears one layer: `Database`, `Network` or `Code` |
-
-Send your own alert:
-
-```bash
-curl -X POST http://localhost:8000/webhook/trigger \
-  -H "Content-Type: application/json" \
-  -d '{"alert_name": "DB-Deadlock-Critical", "severity": "CRITICAL", "source": "DATABASE",
-       "logs": {"db": "ERROR 1213: Deadlock found", "network": "", "app_code_diff": ""}}'
-```
-
-## Every file, explained
-
-```text
-.
-├── sentinel/                 The Python backend.
-│   ├── app.py                The server: API, chaos simulator, serves the React app.
-│   ├── webhook.py            The alert inbox. ingest() stores one alert.
-│   ├── agents/               The AI side.
-│   │   ├── gemini.py         Gemini client, model names, and the one structured-call helper.
-│   │   ├── specialists.py    DBA, Network Engineer and Code Auditor: one class, three role prompts.
-│   │   ├── judge.py          Reads the three reports and names the root cause.
-│   │   └── schemas.py        AgentAnalysis and JudgeVerdict, the shapes every answer must fit.
-│   └── incidents/            The data side.
-│       ├── store.py          SQLite reads and writes.
-│       └── scenarios.py      The chaos scenarios.
-├── web/                      The React app (React 19, Vite 8).
-│   ├── index.html
-│   ├── vite.config.ts        Build settings, and the dev proxy to the server.
-│   └── src/
-│       ├── main.tsx          Mounts the app.
-│       ├── App.tsx           Header and the three tabs.
-│       ├── components/
-│       │   ├── AboutSection.tsx    About tab (static).
-│       │   ├── ChaosSimulator.tsx  Lists and fires scenarios.
-│       │   └── WarRoom.tsx         Live incidents, agent reports and the verdict.
-│       ├── assets/           Images used by the About tab.
-│       └── index.css         Precompiled Tailwind. Classes not already in it won't work until it's rebuilt.
-├── docs/                     This file and the README's pictures.
-├── run.py                    One command to build the UI and start the server.
-├── pyproject.toml            Python dependencies, and the entry point Vercel loads.
-├── uv.lock                   Exact Python versions, so every install matches.
-└── vercel.json               Tells Vercel it's a FastAPI app and how to build web/.
-```
-
-The backend is split by what each part is about, so you can find things with one question: is this about the agents, or about the incidents they read?
 
 ## Limits
 
