@@ -1,13 +1,6 @@
 {
-  "buildCommand": "cd Frontend && npm install && npm run build",
-  "outputDirectory": "Frontend/build",
-  "devCommand": "cd Frontend && npm run dev",
-  "installCommand": "pip install -r requirements.txt",
-  "framework": null,
-  "rewrites": [
-    {
-      "source": "/api/:path*",
-      "destination": "/api"
-    }
-  ]
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "fastapi",
+  "installCommand": "uv sync --frozen --no-dev --active",
+  "buildCommand": "cd web && npm ci && npm run build"
 }

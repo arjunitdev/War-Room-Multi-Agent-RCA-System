@@ -1,479 +1,194 @@
-# Sentinel - Multi-Agent Root Cause Analysis Platform
+<h1 align="center">Sentinel</h1>
 
-**Autonomous Root Cause Analysis. Separating Signal from Noise.**
+<p align="center">
+  When the database, the network and the app all start alarming at once,<br/>
+  Sentinel works out which one broke first, and how to fix it.
+</p>
 
-Sentinel is an incident response platform designed to solve "Alert Fatigue" in distributed systems. It uses a novel **Multi-Agent "Blind Specialist" Architecture** to deconstruct complex, cascading failures and identify the single true root cause within seconds.
+<p align="center">
+  <a href="#demo-video"><b>Watch the demo</b></a>
+  &nbsp;·&nbsp;
+  <a href="docs/architecture.md">How it works</a>
+  &nbsp;·&nbsp;
+  <a href="docs/api.md">API</a>
+  &nbsp;·&nbsp;
+  <a href="docs/files.md">Every file</a>
+</p>
 
-## Table of Contents
+<p align="center">
+  <img alt="Sentinel system design: the incident responder uses the React and Vite front end, which calls the Python and FastAPI backend over REST. The backend sends the logs to the DBA, Network Engineer and Code Auditor agents, their findings go to the Judge agent, and the Judge produces the root cause analysis: root cause, evidence, timeline and recommended fix, shown in the War Room." src="https://github.com/user-attachments/assets/617b80ba-10e3-448e-b66d-ae62cac841d9" width="620"/>
+</p>
 
-- [Overview](#overview)
-- [Architecture](#architecture)
-- [Features](#features)
-- [Tech Stack](#tech-stack)
-- [Installation](#installation)
-- [Configuration](#configuration)
-- [Usage](#usage)
-- [API Endpoints](#api-endpoints)
-- [Project Structure](#project-structure)
-- [Deployment](#deployment)
-- [Development](#development)
-- [How It Works](#how-it-works)
-- [Contributing](#contributing)
+<h3 align="center">Demo video</h3>
 
-## Overview
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=4VkltiEfwuQ">
+    <img alt="Watch the Sentinel demo on YouTube: a full run from a simulated outage to the Judge's verdict." src="docs/images/demo-video.png" width="720"/>
+  </a>
+  <br/>
+  <a href="https://www.youtube.com/watch?v=4VkltiEfwuQ">youtube.com/watch?v=4VkltiEfwuQ</a>
+</p>
 
-In distributed systems, one bad database query can lock up an entire table. Seconds later, your site slows down, and error messages start piling up. Your monitoring tools start shouting about network and database problems at the same time. Everyone panics in the "War Room," and it takes hours of digging through logs to find the one query that started it all.
+## Contents
 
-**Sentinel solves this by:**
-- Ingesting the entire failure stream
-- Assigning specialized AI agents to analyze Network, Database, and Application layers in isolation
-- Using a "Judge" agent to reconstruct the timeline using forensic timestamps
-- Delivering a final verdict: *"The network didn't fail; an application logic error caused a deadlock at T+0s."*
+- [What it does](#what-it-does)
+- [How it works](#how-it-works)
+- [One incident, start to finish](#one-incident-start-to-finish)
+- [What it can't do yet](#what-it-cant-do-yet)
+- [Tech stack](#tech-stack)
+- [Repo layout](#repo-layout)
+- [Run it locally](#run-it-locally)
+- [Deploy it](#deploy-it)
 
-## Architecture
+## What it does
 
-<img width="1126" height="1397" alt="image" src="https://github.com/user-attachments/assets/617b80ba-10e3-448e-b66d-ae62cac841d9" />
+Think of a car dashboard. The engine light, the battery light and the temperature light come on together, but only one of them is the real problem. The others lit up because of it.
 
-### The "Blind Specialist" Model
+Websites break the same way. One small bug makes the database slow, the slow database makes the website time out, and now three teams are looking at three red screens. Sentinel finds the first domino.
 
-In a real War Room, human biases lead to the "blame game." If the network engineer panics, everyone panics. By forcing agents to work in total isolation, we guarantee unbiased, purely evidence-based reporting from each domain.
+Here's one outage, the "Zombie Transaction" scenario:
 
-### Causal Precedence Hierarchy
+1. **A code bug happens first.** The app hits a `JSONDecodeError` and leaves a database connection open.
+2. **The database complains 10 seconds later.** Connections are stuck asleep, holding locks.
+3. **The network complains last, and loudest.** Users get `503 Service Unavailable`.
+4. **Three AI experts look, each at one area.** The DBA reads only database logs, the Network Engineer only network logs, the Code Auditor only code logs. None of them sees the others' notes.
+5. **An AI Judge reads their three reports** and asks which problem came first. Its answer: the code bug is the cause, the other two are side effects, and here is the fix.
 
-Infrastructure rarely breaks on its own. Sentinel uses a strict decision tree:
-1. **Code Logic is King** - Logic errors (JSONDecodeError, KeyError, etc.) are root causes
-2. **Infrastructure Exceptions are Nuanced** - Connectivity errors require checking DBA reports
-3. **Database is Secondary** - Deadlocks and lock wait timeouts are root causes if code is healthy
+<p align="center">
+  <img src="docs/images/war-room.png" alt="The War Room tab during the Classic DB Deadlock scenario: three active incidents, one each under Network (API-Gateway-Timeout, warning), Database (DB-Deadlock-Critical, critical) and Code (App-Health-Check, healthy), with Refresh now and Troubleshoot buttons." width="900"/>
+</p>
 
-### Temporal Forensics (T+0s)
+## How it works
 
-Root cause is a function of time. The Sentinel engine timestamps every signal. The event that occurs at T+0s is mathematically identified as the trigger that started the cascade.
+The whole system is one FastAPI app with a React front end and a SQLite file.
 
-## Features
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.svg">
+    <img alt="System design. The browser talks to one FastAPI server that holds the API, the chaos simulator and the alert inbox. Alerts are saved to SQLite. Troubleshoot runs the DBA, Network Engineer and Code Auditor agents at the same time; their reports go to the Judge, all four call Google Gemini, and the verdict goes back to the browser. A real monitoring tool can send alerts to the inbox too." src="docs/images/architecture-light.svg" width="900"/>
+  </picture>
+</p>
 
-### 1. Chaos Simulator
-- **Sequential Chaos Injection**: Creates realistic, time-delayed failure narratives
-- Root cause event fired at T+0s, followed by cascading symptomatic faults at T+2s, T+5s, etc.
-- Pre-built scenarios: Classic DB Deadlock, Cascading Table Lock, Zombie Transaction
-- Standardized payload delivery with configurable delays
+- **Web app**, [`web/`](web): React 19 and Vite. Three tabs. **Chaos Simulator** sets off a fake outage, **War Room** shows alerts as they land and runs the AI, **About** explains the idea.
+- **Server**, [`sentinel/app.py`](sentinel/app.py): every `/api` route and the chaos simulator. It also serves the built web app, so the UI and the API share one URL.
+- **Alert inbox**, [`sentinel/webhook.py`](sentinel/webhook.py): `POST /webhook/trigger` is the one way alerts get in. The simulator uses the same code, so a fake alert and a real one from a monitoring tool take the same path.
+- **Agents**, [`sentinel/agents/`](sentinel/agents): three specialists and a Judge, all on Gemini 3.8 Flash through Google's `google-genai` SDK. The specialists run at the same time.
+- **Incident store**, [`sentinel/incidents/store.py`](sentinel/incidents/store.py): one SQLite table of alerts, each active or cleared.
 
-### 2. Multi-Agent Analysis
-- **DBA Agent**: Analyzes database logs, locks, deadlocks, query performance
-- **Network Engineer Agent**: Analyzes network traces, latency, timeouts, load balancer issues
-- **Code Auditor Agent**: Analyzes code changes, logic errors, performance anti-patterns
-- **Strict Data Isolation**: Each agent sees only their domain-specific logs
+The full walkthrough, with the Judge's rules, the data model and every design decision, is in [docs/architecture.md](docs/architecture.md).
 
-### 3. Judge Synthesis
-- **Temporal Forensics**: Analyzes T+ timeline offsets to identify the "First Mover" event
-- **Causal Precedence Logic**: Applies hierarchy to rule out downstream symptoms
-- **Definitive Root Cause**: Determines the primary failure point
+## One incident, start to finish
 
-### 4. Actionable Remediation
-- Pinpoints root cause component
-- Suggests specific code/config fixes
-- Verifies against SRE best practices
-- Generates executive summary
+```mermaid
+sequenceDiagram
+    autonumber
+    actor You
+    participant UI as Web app
+    participant API as Server
+    participant DB as SQLite
+    participant AG as 3 specialists
+    participant J as Judge
 
-## Tech Stack
-
-### Backend
-- **Python 3.10+** / **FastAPI** (Async)
-- **Google Gemini Pro** (AI Engine)
-- **SQLite** (Embedded, Low-Latency Database)
-- **Pydantic** (Strict Schema Validation)
-- **ThreadPoolExecutor** (Concurrent Agent Execution)
-- **Mangum** (AWS Lambda/Vercel Compatibility)
-
-### Frontend
-- **React 18** with **TypeScript**
-- **Vite** (Build Tool)
-- **Tailwind CSS** (Styling)
-- **Radix UI** (Component Library)
-- **Lucide React** (Icons)
-
-### Infrastructure
-- **Vercel** (Serverless Deployment)
-- **SQLite** (State Management)
-
-## Installation
-
-### Prerequisites
-
-- Python 3.10 or higher
-- Node.js 18+ and npm
-- Google Gemini API key
-
-### Backend Setup
-
-1. Clone the repository:
-```bash
-git clone <repository-url>
-cd War_room
+    You->>UI: Run a scenario
+    UI->>API: POST /api/scenarios/execute
+    loop each alert, seconds apart
+        API->>DB: save alert (Database, Network or Code)
+    end
+    UI->>API: check for new alerts every 2 seconds
+    You->>UI: Troubleshoot
+    UI->>API: POST /api/troubleshoot
+    API->>AG: each gets only its own logs, all at once
+    AG-->>API: 3 reports
+    API->>J: the 3 reports
+    J-->>API: root cause and fix
+    API-->>UI: verdict
 ```
 
-2. Create a virtual environment:
-```bash
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/cascade-timeline-dark.svg">
+    <img alt="Timeline of the Zombie Transaction scenario. At T+0s a critical Code alert: JSONDecodeError, the thread exits without closing its DB connection; the Judge's root cause. At T+10s a Database warning: 15 connections asleep for over 10 seconds. At T+15s a critical Network alert: 503, no DB connections left. The last two are downstream symptoms." src="docs/images/cascade-timeline-light.svg" width="900"/>
+  </picture>
+</p>
+
+Why each part is there:
+
+- **Experts who can't see each other.** If the DBA could read the network logs, it would start explaining the 503s too. One area per expert gives three honest, separate opinions.
+- **A separate Judge.** The experts answer "what's wrong in my area". The Judge only answers "which came first and caused the rest". Severity can't decide it: in the timeline above, the loudest alert is the last one.
+- **Fixed answer shapes.** Every AI answer has to fit a Pydantic model ([`schemas.py`](sentinel/agents/schemas.py)): a status, a one-line hypothesis, quoted log lines and a confidence score. A reply that doesn't fit is retried, so the UI never shows half an answer.
+- **One inbox for every alert.** Pointing a real monitoring tool at `/webhook/trigger` needs no code change.
+- **Async all the way.** The three experts run side by side with `asyncio.gather`, so you wait for about one model call, not three.
+
+## What it can't do yet
+
+- **The logs are scripted.** Sentinel reads what it's sent; it isn't wired to a real monitoring tool yet. The inbox is where that plugs in.
+- **The verdict comes from a language model.** Its rules live in the Judge's instructions, so treat the answer as a strong first opinion, not proof.
+- **The hosted database is temporary.** On Vercel, SQLite lives in `/tmp` on one server instance, and a restart clears it. A shared database such as Postgres would fix that.
+- **One incident at a time.** Running a scenario clears whatever was active.
+
+## Tech stack
+
+| Piece | Why it's here |
+|---|---|
+| Gemini 3.8 Flash, `google-genai` SDK | Fast, and it can answer in an exact JSON shape. Swap models with one environment variable. |
+| Pydantic | One definition of each answer shape, used both to ask Gemini and to check its reply. |
+| FastAPI, fully async | Runs the three experts side by side, and serves the API, the inbox and the web app from one process. |
+| React 19, Vite 8 | A small single-page app that builds to static files the server can serve. |
+| SQLite | One file, no setup. |
+| uv | One lock file, so your machine and Vercel install the exact same Python packages. |
+| Vercel | Runs the whole app as one Python function, straight from `pyproject.toml`. |
+
+## Repo layout
+
+```
+sentinel/
+├── sentinel/              the server
+│   ├── app.py             API routes, chaos simulator, serves the web app
+│   ├── webhook.py         alert inbox: ingest() stores one alert
+│   ├── agents/            the AI side
+│   │   ├── gemini.py      client, model names, the one structured-call helper
+│   │   ├── specialists.py DBA, Network Engineer, Code Auditor
+│   │   ├── judge.py       the Judge and its rules
+│   │   └── schemas.py     AgentAnalysis and JudgeVerdict
+│   └── incidents/         the data side
+│       ├── store.py       SQLite
+│       └── scenarios.py   the chaos scenarios
+├── web/                   React app (Vite)
+├── docs/                  architecture, API, a line on every file, diagrams
+├── run.py                 one command to run it locally
+├── pyproject.toml         Python packages and the Vercel entry point
+└── AGENTS.md              rules for coding agents
 ```
 
-3. Install Python dependencies:
-```bash
-pip install -r requirements.txt
-```
+The backend used to be split across `main.py`, `server.py` and a package called `src/`, which is also the name of the React source folder. Now it's one package, split into `agents/` and `incidents/`, so you find things by asking one question: is this about the AI, or about the alerts it reads? [docs/files.md](docs/files.md) has one line on every file.
 
-4. Set up environment variables:
-```bash
-# Create .env file
-echo "GOOGLE_API_KEY=your_api_key_here" > .env
-```
+## Run it locally
 
-### Frontend Setup
-
-1. Navigate to frontend directory:
-```bash
-cd Frontend
-```
-
-2. Install dependencies:
-```bash
-npm install
-```
-
-3. Build the frontend:
-```bash
-npm run build
-```
-
-## Configuration
-
-### Environment Variables
-
-Create a `.env` file in the root directory:
-
-```env
-GOOGLE_API_KEY=your_google_gemini_api_key_here
-WEBHOOK_URL=http://localhost:8001/webhook/trigger  # Optional, for local development
-VERCEL=1  # Set automatically in Vercel deployment
-```
-
-### Database Configuration
-
-The application uses SQLite for incident storage:
-- **Local Development**: `state/war_room.db`
-- **Vercel Deployment**: `/tmp/war_room.db` (ephemeral)
-
-## Usage
-
-### Quick Start
-
-Use the unified launcher script:
+You need [uv](https://docs.astral.sh/uv/), Node.js 22 or newer, and a free [Gemini API key](https://aistudio.google.com/app/apikey).
 
 ```bash
-# Production mode (builds frontend and starts both servers)
-python run.py
+git clone https://github.com/arjunitdev/War-Room-Multi-Agent-RCA-System.git
+cd War-Room-Multi-Agent-RCA-System
 
-# Development mode (frontend dev server + backend servers)
-python run.py --dev
-
-# Force rebuild frontend
-python run.py --build
-
-# Run only webhook server
-python run.py --webhook-only
-
-# Run only main server
-python run.py --main-only
+cp .env.example .env      # then put your key after GOOGLE_API_KEY=
+uv sync
+uv run python run.py
 ```
 
-### Manual Start
+Open http://localhost:8000. In **Chaos Simulator**, pick "Zombie Transaction" and run it. Then open **War Room** and press **Troubleshoot**.
 
-**Option 1: Separate Servers (Development)**
-
-Terminal 1 - Webhook Server:
-```bash
-python server.py
-# Runs on http://localhost:8001
-```
-
-Terminal 2 - Main Application:
-```bash
-python main.py
-# Runs on http://localhost:8000
-```
-
-Terminal 3 - Frontend Dev Server:
-```bash
-cd Frontend
-npm run dev
-# Runs on http://localhost:5173
-```
-
-**Option 2: Integrated Server (Production)**
+To work on the web app with hot reload, keep the server running and start Vite in a second terminal:
 
 ```bash
-# Build frontend first
-cd Frontend
-npm run build
-cd ..
-
-# Start main server (includes webhook endpoints)
-python main.py
-# Runs on http://localhost:8000
+cd web && npm run dev     # http://localhost:3000, API calls go to :8000
 ```
 
-### Accessing the Application
+To send your own alert, see the curl example in [docs/api.md](docs/api.md).
 
-- **Main Application**: http://localhost:8000
-- **Webhook API**: http://localhost:8001 (if running separately)
-- **API Documentation**: http://localhost:8000/docs (FastAPI Swagger UI)
+## Deploy it
 
-## API Endpoints
-
-### Health & Configuration
-
-- `GET /api/health` - Health check
-- `GET /api/config` - Get application configuration
-
-### Scenarios
-
-- `GET /api/scenarios` - List all available chaos scenarios
-- `POST /api/scenarios/execute` - Execute a chaos scenario
-  ```json
-  {
-    "scenario_name": "Classic DB Deadlock"
-  }
-  ```
-
-### Incidents
-
-- `GET /api/incidents/status` - Get current incident status
-- `POST /api/incidents/clear` - Clear all active incidents
-- `POST /api/webhook/trigger` - Trigger an incident (webhook)
-  ```json
-  {
-    "alert_name": "DB-Deadlock-Critical",
-    "severity": "CRITICAL",
-    "source": "DATABASE",
-    "logs": {
-      "db": "database log content",
-      "network": "",
-      "app_code_diff": ""
-    }
-  }
-  ```
-- `POST /api/webhook/clear` - Clear all incidents
-- `POST /api/webhook/clear/{category}` - Clear incidents by category
-
-### Troubleshooting
-
-- `POST /api/troubleshoot` - Run multi-agent analysis
-  ```json
-  {
-    "api_key": "optional_api_key_override",
-    "force_all_agents": false
-  }
-  ```
-
-## Project Structure
-
-```
-War_room/
-├── api/                      # Vercel serverless function
-│   └── index.py             # Mangum wrapper for FastAPI
-├── Frontend/                 # React frontend application
-│   ├── src/
-│   │   ├── components/      # React components
-│   │   │   ├── WarRoom.tsx  # Main war room dashboard
-│   │   │   ├── ChaosSimulator.tsx  # Chaos scenario runner
-│   │   │   ├── AboutSection.tsx     # About/landing page
-│   │   │   └── ui/          # Radix UI components
-│   │   ├── App.tsx          # Main app component
-│   │   └── main.tsx         # Entry point
-│   ├── public/              # Static assets
-│   ├── package.json         # Frontend dependencies
-│   └── vite.config.ts       # Vite configuration
-├── src/                      # Python backend source
-│   ├── agents.py            # Specialist agent classes
-│   ├── judge.py             # Judge agent for synthesis
-│   ├── db.py                # SQLite database operations
-│   ├── scenarios_lib.py    # Chaos scenario definitions
-│   ├── schemas.py           # Pydantic data models
-│   ├── schema_utils.py     # Schema utilities
-│   └── utils.py            # Utility functions
-├── scenarios/               # Scenario JSON files
-│   └── deadlock.json
-├── state/                   # Local state (SQLite DB)
-│   └── war_room.db
-├── main.py                  # Main FastAPI application
-├── server.py                # Separate webhook server (optional)
-├── run.py                   # Unified launcher script
-├── requirements.txt         # Python dependencies
-├── vercel.json              # Vercel deployment config
-└── README.md               # This file
-```
-
-## Deployment
-
-### Vercel Deployment
-
-1. **Install Vercel CLI**:
-```bash
-npm i -g vercel
-```
-
-2. **Deploy**:
-```bash
-vercel
-```
-
-3. **Set Environment Variables** in Vercel dashboard:
-   - `GOOGLE_API_KEY`: Your Google Gemini API key
-
-4. **Build Configuration**:
-   - Build Command: `cd Frontend && npm install && npm run build`
-   - Output Directory: `Frontend/build`
-   - Install Command: `pip install -r requirements.txt`
-
-The `vercel.json` file configures:
-- API route rewrites to `/api`
-- Webhook route rewrites
-- SPA routing for frontend
-
-### Environment-Specific Behavior
-
-- **Vercel**: Uses `/tmp` for SQLite database (ephemeral)
-- **Local**: Uses `state/war_room.db` (persistent)
-- **Webhook Integration**: In Vercel, webhook endpoints are integrated into main app
-
-## Development
-
-### Backend Development
-
-```bash
-# Install dependencies
-pip install -r requirements.txt
-
-# Run with auto-reload
-uvicorn main:app --reload --port 8000
-```
-
-### Frontend Development
-
-```bash
-cd Frontend
-
-# Install dependencies
-npm install
-
-# Run dev server
-npm run dev
-
-# Build for production
-npm run build
-
-# Preview production build
-npm run preview
-```
-
-### Adding New Scenarios
-
-Edit `src/scenarios_lib.py`:
-
-```python
-SCENARIOS = {
-    "Your Scenario Name": [
-        {
-            "source": "CODE",  # or "DATABASE" or "NETWORK"
-            "alert_name": "Alert-Name",
-            "severity": "CRITICAL",  # or "WARNING" or "HEALTHY"
-            "delay": 0,  # Seconds delay before this payload
-            "logs": "Your log content here"
-        },
-        # ... more payloads
-    ]
-}
-```
-
-### Database Schema
-
-The SQLite database uses the following schema:
-
-```sql
-CREATE TABLE incidents (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    category TEXT NOT NULL,
-    alert_name TEXT NOT NULL,
-    severity TEXT NOT NULL,
-    triggered_agents TEXT NOT NULL,
-    logs TEXT NOT NULL,
-    received_at TIMESTAMP NOT NULL,
-    status TEXT DEFAULT 'active',
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-```
-
-## How It Works
-
-### 1. Incident Ingestion
-
-When an incident webhook is received:
-- Payload is validated using Pydantic schemas
-- Category is determined from `source` field (DATABASE, NETWORK, CODE)
-- Incident is stored in SQLite database
-- Appropriate agents are triggered based on category
-
-### 2. Agent Analysis
-
-Each specialist agent:
-- Receives only domain-specific logs (isolation)
-- Uses Google Gemini Pro for analysis
-- Returns structured `AgentAnalysis` with:
-  - Status (Critical/Warning/Healthy)
-  - Hypothesis
-  - Confidence score
-  - Evidence cited
-  - Reasoning
-
-### 3. Judge Synthesis
-
-The Judge agent:
-- Receives all agent analyses
-- Applies causal precedence hierarchy
-- Analyzes temporal relationships (T+ timestamps)
-- Determines root cause agent
-- Generates remediation plan
-
-### 4. Frontend Display
-
-The React frontend:
-- Polls `/api/incidents/status` every 2 seconds
-- Displays incidents by category
-- Allows triggering chaos scenarios
-- Shows agent analyses and judge verdict
-- Provides API key input (stored in localStorage)
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-## License
-
-[Add your license here]
+Import the repo on Vercel and set `GOOGLE_API_KEY` in the project's environment variables. [`vercel.json`](vercel.json) installs the Python packages with uv and builds `web/`, and [`pyproject.toml`](pyproject.toml) tells Vercel where the app is.
 
 ## Author
 
-**Arjun Selvam**
-- LinkedIn: [arjun-selvam](https://www.linkedin.com/in/arjun-selvam/)
-
-## Acknowledgments
-
-- Google Gemini API for AI capabilities
-- FastAPI for the excellent async web framework
-- React and Vite for the modern frontend stack
-- Radix UI for accessible component primitives
-
+Built by **Arjun Selvam**. [LinkedIn](https://www.linkedin.com/in/arjun-selvam/) · [Portfolio](https://arjunpage.vercel.app) · [GitHub](https://github.com/arjunitdev)

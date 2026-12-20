@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="440" viewBox="0 0 1280 440" role="img" aria-label="Zombie Transaction scenario timeline">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3a3a36"/></marker></defs>
+<rect width="1280" height="440" rx="20" fill="#f5f4f0"/>
+<text x="40" y="52" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="24" font-weight="700" fill="#111111">One cascade, three alerts: the "Zombie Transaction" scenario</text>
+<text x="40" y="80" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" fill="#5b5b57">The loudest alerts come last. T is the clock time written inside each alert&#8217;s logs (10:30:00, 10:30:10, 10:30:15).</text>
+<line x1="90" y1="190" x2="1190" y2="190" stroke="#d9d6cc" stroke-width="3"/>
+<line x1="90.0" y1="182" x2="90.0" y2="198" stroke="#d9d6cc" stroke-width="2"/>
+<text x="90.0" y="172" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" fill="#5b5b57">T+0s</text>
+<line x1="456.6666666666667" y1="182" x2="456.6666666666667" y2="198" stroke="#d9d6cc" stroke-width="2"/>
+<text x="456.6666666666667" y="172" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" fill="#5b5b57">T+5s</text>
+<line x1="823.3333333333334" y1="182" x2="823.3333333333334" y2="198" stroke="#d9d6cc" stroke-width="2"/>
+<text x="823.3333333333334" y="172" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" fill="#5b5b57">T+10s</text>
+<line x1="1190.0" y1="182" x2="1190.0" y2="198" stroke="#d9d6cc" stroke-width="2"/>
+<text x="1190.0" y="172" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" fill="#5b5b57">T+15s</text>
+<circle cx="90.0" cy="190" r="11" fill="#7c3aed"/>
+<path d="M 90.0 201 L 90.0 218 L 210 218 L 210 240" fill="none" stroke="#7c3aed" stroke-width="2"/>
+<rect x="40" y="240" width="340" height="150" rx="14" fill="#f3edfd" stroke="#7c3aed" stroke-width="3"/>
+<text x="58" y="270" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="600" fill="#111111">Code: App-Exception-Log</text>
+<text x="58" y="294" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" fill="#7c3aed">CRITICAL</text>
+<text x="58" y="320" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#5b5b57">JSONDecodeError, thread exits</text>
+<text x="58" y="340" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#5b5b57">without closing its DB connection</text>
+<text x="58" y="372" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#111111">Judge: root cause</text>
+<circle cx="823.3333333333334" cy="190" r="11" fill="#c2410c"/>
+<path d="M 823.3333333333334 201 L 823.3333333333334 218 L 640 218 L 640 240" fill="none" stroke="#c2410c" stroke-width="2"/>
+<rect x="470" y="240" width="340" height="150" rx="14" fill="#fdf0e8" stroke="#c2410c" stroke-width="1.5"/>
+<text x="488" y="270" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="600" fill="#111111">Database: DB-Connection-Warning</text>
+<text x="488" y="294" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" fill="#c2410c">WARNING</text>
+<text x="488" y="320" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#5b5b57">15 connections asleep for &gt; 10 s</text>
+<text x="488" y="340" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#5b5b57">holding locks; pool at 45/50</text>
+<text x="488" y="372" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#5b5b57">Judge: downstream symptom</text>
+<circle cx="1190.0" cy="190" r="11" fill="#2f6fde"/>
+<path d="M 1190.0 201 L 1190.0 218 L 1070 218 L 1070 240" fill="none" stroke="#2f6fde" stroke-width="2"/>
+<rect x="900" y="240" width="340" height="150" rx="14" fill="#eaf1fd" stroke="#2f6fde" stroke-width="1.5"/>
+<text x="918" y="270" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="600" fill="#111111">Network: 503-Service-Unavailable</text>
+<text x="918" y="294" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" fill="#2f6fde">CRITICAL</text>
+<text x="918" y="320" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#5b5b57">no DB connections left in the pool</text>
+<text x="918" y="340" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#5b5b57">users start seeing errors</text>
+<text x="918" y="372" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#5b5b57">Judge: downstream symptom</text>
+</svg>
