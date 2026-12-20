@@ -1,3 +1,4 @@
+// About tab: the static explainer for how Sentinel works. No API calls.
 import React from 'react';
 import { Shield, Brain, Clock, Network, Database, Code, Gavel, CheckCircle2, Server, Zap, Lock } from 'lucide-react';
 import workflowIllustration from '../assets/workflow-illustration.png';

@@ -1,3 +1,4 @@
+// The page shell: header plus three tabs (About, Chaos Simulator, War Room).
 import { useState } from "react";
 import { ChaosSimulator } from "./components/ChaosSimulator";
 import { WarRoom } from "./components/WarRoom";

@@ -135,7 +135,7 @@ def main():
     # Development mode
     if args.dev:
         print("Development Mode")
-        print("Frontend: http://localhost:5173")
+        print("Frontend: http://localhost:3000")
         print("Main API: http://localhost:8000")
         print("Webhook API: http://localhost:8001")
         print("-" * 50)

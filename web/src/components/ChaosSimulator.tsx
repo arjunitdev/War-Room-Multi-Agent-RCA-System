@@ -1,3 +1,5 @@
+// Chaos Simulator tab: lists scenarios from /api/scenarios and fires one with
+// /api/scenarios/execute. The backend sends the alerts with their delays.
 import { useState, useEffect } from 'react';
 
 interface Scenario {

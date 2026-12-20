@@ -1,3 +1,5 @@
+// War Room tab: polls /api/incidents/status every 2 seconds and runs the
+// agents plus the Judge through /api/troubleshoot.
 import { useState, useEffect } from 'react';
 
 const API_BASE = '/api';
