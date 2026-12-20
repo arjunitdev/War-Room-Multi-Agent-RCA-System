@@ -4,24 +4,28 @@ One SQLite table, `incidents`. "Clearing" an incident flips its status to
 'cleared' instead of deleting the row, so the history stays on disk.
 """
 
-import sqlite3
 import json
 import logging
+import os
+import sqlite3
 from pathlib import Path
 from datetime import datetime
 from typing import Dict, List, Optional, Any
 
 logger = logging.getLogger(__name__)
 
-# Database file location
-# <repo>/state/war_room.db (this file lives in sentinel/incidents/, so go up three levels)
-DB_DIR = Path(__file__).resolve().parents[2] / "state"
+# Locally the database lives in <repo>/state/war_room.db. On Vercel the project
+# folder is read-only, so it goes to /tmp, which lasts as long as the instance.
+if os.getenv("VERCEL"):
+    DB_DIR = Path("/tmp/sentinel")
+else:
+    DB_DIR = Path(__file__).resolve().parents[2] / "state"
 DB_FILE = DB_DIR / "war_room.db"
 
 
 def ensure_db_dir() -> None:
     """Ensure database directory exists."""
-    DB_DIR.mkdir(exist_ok=True)
+    DB_DIR.mkdir(parents=True, exist_ok=True)
     logger.info(f"Database directory ensured: {DB_DIR}")
 
 

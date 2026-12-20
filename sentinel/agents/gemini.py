@@ -1,109 +1,67 @@
-"""Gemini helpers: set up the client with an API key and pick an available model."""
+"""Gemini plumbing shared by every agent.
 
-import os
+Sentinel uses Google's current `google-genai` SDK. Every call is async, asks
+for JSON that fits a Pydantic class, and is validated before anyone sees it.
+"""
+
+import asyncio
 import logging
-from typing import Optional, List
-from dotenv import load_dotenv
-import google.generativeai as genai
+import os
+from functools import lru_cache
+from typing import TypeVar
 
-# Configure logging
+from google import genai
+from google.genai import types
+from pydantic import BaseModel
+
 logger = logging.getLogger(__name__)
 
-# Load environment variables from .env file
-load_dotenv()
+# Change either model with an environment variable, no code change needed.
+SPECIALIST_MODEL = os.getenv("SENTINEL_SPECIALIST_MODEL", "gemini-3.8-flash")
+JUDGE_MODEL = os.getenv("SENTINEL_JUDGE_MODEL", "gemini-3.8-flash")
+
+T = TypeVar("T", bound=BaseModel)
 
 
-def get_google_ai_client(api_key: Optional[str] = None) -> bool:
-    """
-    Initialize the Google AI SDK client with API key.
-    
-    Args:
-        api_key: Optional API key. If not provided, reads from GOOGLE_API_KEY env var.
-    
-    Returns:
-        True if initialization was successful
-    
-    Raises:
-        ValueError: If API key is not provided and not found in environment
-    """
-    try:
-        if api_key:
-            genai.configure(api_key=api_key)
-            logger.info("Google AI client configured with provided API key")
-        else:
-            env_api_key = os.getenv("GOOGLE_API_KEY")
-            if not env_api_key:
-                raise ValueError(
-                    "GOOGLE_API_KEY not found. Please provide it via .env file or function parameter."
-                )
-            genai.configure(api_key=env_api_key)
-            logger.info("Google AI client configured with environment API key")
-        
-        return True
-        
-    except Exception as e:
-        logger.error(f"Failed to configure Google AI client: {e}")
-        raise ValueError(f"Failed to initialize Google AI client: {str(e)}")
+def resolve_api_key(override: str | None = None) -> str | None:
+    """Key typed in the UI wins, then GOOGLE_API_KEY, then GEMINI_API_KEY."""
+    return override or os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY")
 
 
-def list_available_models() -> List[str]:
-    """
-    List all available models from the Google AI API.
-    
-    Returns:
-        List of available model names
-    """
-    try:
-        models = genai.list_models()
-        model_names = [model.name for model in models if 'generateContent' in model.supported_generation_methods]
-        logger.info(f"Found {len(model_names)} available models: {model_names}")
-        return model_names
-    except Exception as e:
-        logger.warning(f"Failed to list models: {e}")
-        return []
+@lru_cache(maxsize=8)
+def get_client(api_key: str) -> genai.Client:
+    """One client per key, reused across requests."""
+    return genai.Client(api_key=api_key)
 
 
-def get_available_model(preferred: str, fallbacks: List[str]) -> str:
-    """
-    Get the first available model from a list of preferred and fallback options.
-    
-    Args:
-        preferred: Preferred model name
-        fallbacks: List of fallback model names
-        
-    Returns:
-        First available model name, or preferred if listing fails
-    """
-    try:
-        available = list_available_models()
-        if not available:
-            logger.warning("Could not list models, using gemini-pro as safe default")
-            return "gemini-pro"  # Safe default
-        
-        # Normalize model names - remove "models/" prefix if present
-        available_normalized = [m.split("/")[-1] if "/" in m else m for m in available]
-        logger.info(f"Available models: {available_normalized}")
-        
-        # Check preferred first, then fallbacks
-        for model in [preferred] + fallbacks:
-            # Try exact match first
-            if model in available_normalized:
-                logger.info(f"Selected available model: {model}")
-                return model
-            # Try partial match (e.g., "gemini-pro" matches "models/gemini-pro")
-            for avail in available_normalized:
-                if model in avail or avail in model:
-                    logger.info(f"Selected available model (matched): {avail}")
-                    return avail
-        
-        # If none match, use the first available model
-        if available_normalized:
-            selected = available_normalized[0]
-            logger.info(f"No preferred model available, using first available: {selected}")
-            return selected
-        
-    except Exception as e:
-        logger.warning(f"Error checking available models: {e}, using gemini-pro as safe default")
-    
-    # Ultimate fallback - gemini-pro is most widely available
-    return "gemini-pro"
+async def generate_structured(
+    client: genai.Client,
+    *,
+    model: str,
+    instructions: str,
+    prompt: str,
+    schema: type[T],
+    attempts: int = 3,
+    timeout_seconds: float = 90,
+) -> T:
+    """Ask Gemini for JSON shaped like `schema`, retrying with a growing pause."""
+    config = types.GenerateContentConfig(
+        system_instruction=instructions,
+        response_mime_type="application/json",
+        response_schema=schema,
+        temperature=0.2,
+    )
+    last_error: Exception | None = None
+    for attempt in range(1, attempts + 1):
+        try:
+            response = await asyncio.wait_for(
+                client.aio.models.generate_content(model=model, contents=prompt, config=config),
+                timeout=timeout_seconds,
+            )
+            return schema.model_validate_json(response.text or "")
+        except Exception as error:  # network, quota, timeout or a reply that fails validation
+            last_error = error
+            logger.warning("%s call failed (attempt %d/%d): %s", schema.__name__, attempt, attempts, error)
+            if attempt < attempts:
+                await asyncio.sleep(attempt)
+    raise RuntimeError(f"{schema.__name__} failed after {attempts} attempts: {last_error}")
