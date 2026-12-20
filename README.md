@@ -32,6 +32,8 @@ In distributed systems, one bad database query can lock up an entire table. Seco
 
 ## Architecture
 
+<img width="1126" height="1397" alt="image" src="https://github.com/user-attachments/assets/617b80ba-10e3-448e-b66d-ae62cac841d9" />
+
 ### The "Blind Specialist" Model
 
 In a real War Room, human biases lead to the "blame game." If the network engineer panics, everyone panics. By forcing agents to work in total isolation, we guarantee unbiased, purely evidence-based reporting from each domain.
