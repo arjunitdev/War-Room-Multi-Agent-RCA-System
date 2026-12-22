@@ -8,11 +8,9 @@
 <p align="center">
   <a href="#demo-video"><b>Watch the demo</b></a>
   &nbsp;·&nbsp;
-  <a href="docs/architecture.md">How it works</a>
+  <a href="#how-it-works">How it works</a>
   &nbsp;·&nbsp;
-  <a href="docs/api.md">API</a>
-  &nbsp;·&nbsp;
-  <a href="docs/files.md">Every file</a>
+  <a href="#run-it-locally">Run it locally</a>
 </p>
 
 <p align="center">
@@ -74,8 +72,6 @@ The whole system is one FastAPI app with a React front end and a SQLite file.
 - **Alert inbox**, [`sentinel/webhook.py`](sentinel/webhook.py): `POST /webhook/trigger` is the one way alerts get in. The simulator uses the same code, so a fake alert and a real one from a monitoring tool take the same path.
 - **Agents**, [`sentinel/agents/`](sentinel/agents): three specialists and a Judge, all on Gemini 3.8 Flash through Google's `google-genai` SDK. The specialists run at the same time.
 - **Incident store**, [`sentinel/incidents/store.py`](sentinel/incidents/store.py): one SQLite table of alerts, each active or cleared.
-
-The full walkthrough, with the Judge's rules, the data model and every design decision, is in [docs/architecture.md](docs/architecture.md).
 
 ## One incident, start to finish
 
@@ -154,13 +150,12 @@ sentinel/
 │       ├── store.py       SQLite
 │       └── scenarios.py   the chaos scenarios
 ├── web/                   React app (Vite)
-├── docs/                  architecture, API, a line on every file, diagrams
+├── docs/images/           diagrams and screenshots
 ├── run.py                 one command to run it locally
-├── pyproject.toml         Python packages and the Vercel entry point
-└── AGENTS.md              rules for coding agents
+└── pyproject.toml         Python packages and the Vercel entry point
 ```
 
-The backend used to be split across `main.py`, `server.py` and a package called `src/`, which is also the name of the React source folder. Now it's one package, split into `agents/` and `incidents/`, so you find things by asking one question: is this about the AI, or about the alerts it reads? [docs/files.md](docs/files.md) has one line on every file.
+The backend used to be split across `main.py`, `server.py` and a package called `src/`, which is also the name of the React source folder. Now it's one package, split into `agents/` and `incidents/`, so you find things by asking one question: is this about the AI, or about the alerts it reads?
 
 ## Run it locally
 
@@ -182,8 +177,6 @@ To work on the web app with hot reload, keep the server running and start Vite i
 ```bash
 cd web && npm run dev     # http://localhost:3000, API calls go to :8000
 ```
-
-To send your own alert, see the curl example in [docs/api.md](docs/api.md).
 
 ## Deploy it
 
